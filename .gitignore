@@ -106,8 +106,3 @@ csharp/packages
 .vs/
 out/
 proyecto controlado HNSW/
-
-# Archivos locales y de Visual Studio Windows
-.vs/
-out/
-proyecto controlado HNSW/
