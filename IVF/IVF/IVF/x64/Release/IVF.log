@@ -17,9 +17,25 @@ C:\repositorios_ucsp\USearch\HDFS\include\H5Exception.h(85,18): warning C4251: "
       C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\include\xstring(589,7):
       vea la declaración de 'std::basic_string<char,std::char_traits<char>,std::allocator<char>>'
   
+C:\repositorios_ucsp\USearch\IVF\IVF\IVF\main.cpp(43,19): warning C4244: 'inicializando': conversión de 'double' a 'int'; posible pérdida de datos
+C:\repositorios_ucsp\USearch\include\usearch\index_plugins.hpp(2024,73): warning C4244: '=': conversión de 'float' a 'to_scalar_at'; posible pérdida de datos
+C:\repositorios_ucsp\USearch\include\usearch\index_plugins.hpp(2024,73): warning C4244:         with
+C:\repositorios_ucsp\USearch\include\usearch\index_plugins.hpp(2024,73): warning C4244:         [
+C:\repositorios_ucsp\USearch\include\usearch\index_plugins.hpp(2024,73): warning C4244:             to_scalar_at=unum::usearch::i8_t
+C:\repositorios_ucsp\USearch\include\usearch\index_plugins.hpp(2024,73): warning C4244:         ]
+  (compilando archivo de origen "main.cpp")
+      C:\repositorios_ucsp\USearch\include\usearch\index_plugins.hpp(2024,73):
+      el contexto de creación de instancias de la plantilla (el más antiguo primero) es
+          C:\repositorios_ucsp\USearch\include\usearch\index_plugins.hpp(2145,49):
+          Vea la referencia a la creación de una instancia de clase plantilla "unum::usearch::cast_from_u8_gt<unum::usearch::i8_t>" que se está compilando
+          C:\repositorios_ucsp\USearch\include\usearch\index_plugins.hpp(2020,17):
+          al compilar la función del miembro clase plantilla "bool unum::usearch::cast_from_u8_gt<unum::usearch::i8_t>::try_(const unum::usearch::byte_t *,size_t,unum::usearch::byte_t *) noexcept"
+              C:\repositorios_ucsp\USearch\include\usearch\index_plugins.hpp(2204,24):
+              vea la primera referencia a “unum::usearch::cast_from_u8_gt<unum::usearch::i8_t>::try_” en “unum::usearch::casts_punned_t::make”
+  
   Generando código
-  0 of 11 functions ( 0.0%) were compiled, the rest were copied from previous compilation.
+  2 of 547 functions ( 0.4%) were compiled, the rest were copied from previous compilation.
     0 functions were new in current compilation
-    0 functions had inline decision re-evaluated but remain unchanged
+    1 functions had inline decision re-evaluated but remain unchanged
   Generación de código finalizada
   IVF.vcxproj -> C:\repositorios_ucsp\USearch\IVF\IVF\x64\Release\IVF.exe
