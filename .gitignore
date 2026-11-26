@@ -81,7 +81,6 @@ csharp/packages
 # Compiled dynamic libraries
 *.so
 *.dylib
-*.dll
 
 # Fortran module files
 *.mod

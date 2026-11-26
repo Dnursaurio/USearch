@@ -34,8 +34,8 @@ C:\repositorios_ucsp\USearch\include\usearch\index_plugins.hpp(2024,73): warning
               vea la primera referencia a “unum::usearch::cast_from_u8_gt<unum::usearch::i8_t>::try_” en “unum::usearch::casts_punned_t::make”
   
   Generando código
-  3 of 719 functions ( 0.4%) were compiled, the rest were copied from previous compilation.
+  0 of 719 functions ( 0.0%) were compiled, the rest were copied from previous compilation.
     0 functions were new in current compilation
-    8 functions had inline decision re-evaluated but remain unchanged
+    0 functions had inline decision re-evaluated but remain unchanged
   Generación de código finalizada
   IVF.vcxproj -> C:\repositorios_ucsp\USearch\IVF\IVF\x64\Release\IVF.exe
