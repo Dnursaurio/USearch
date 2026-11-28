@@ -36,6 +36,9 @@ option(USEARCH_BUILD_JNI "Compile JNI library for Java bindings" OFF)
 option(USEARCH_BUILD_WOLFRAM "Compile Wolfram Language bindings" OFF)
 option(USEARCH_BUILD_SQLITE "Compile separate SQLite extension" OFF)
 
+# Opcion para compilar el ejecutable principal del proyecto EDA con IVF + HDF5
+option(EDA_BUILD_IVF_APP "Compile the EDA IVF + HDF5 executable" ON)
+
 # Includes
 set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake ${CMAKE_MODULE_PATH})
 include(ExternalProject)
@@ -146,6 +149,7 @@ target_compile_definitions(
 
 target_include_directories(
     ${USEARCH_TARGET_NAME} ${USEARCH_SYSTEM_INCLUDE} INTERFACE $<BUILD_INTERFACE:${USEARCH_INCLUDE_BUILD_DIR}>
+                                                               $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/IVF>
                                                                $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 if (USEARCH_USE_NUMKONG)
@@ -154,6 +158,7 @@ if (USEARCH_USE_NUMKONG)
         INTERFACE $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/numkong/include> $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/numkong>
     )
 endif ()
+
 # Install a pkg-config file, so other tools can find this
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/pkg-config.pc.in" "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.pc" @ONLY)
 
@@ -211,8 +216,12 @@ if (NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif ()
 
-# Include directories
-set(USEARCH_HEADER_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/numkong/include")
+# Include directories (incluye IVF para que index.hpp y main.cpp encuentren IVF.hpp)
+set(USEARCH_HEADER_INCLUDES
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/IVF"
+    "${CMAKE_CURRENT_SOURCE_DIR}/numkong/include"
+)
 
 # Host tuning for the tests & benchmarks only, never the distributable libraries, and only where the host is the target.
 if (MSVC OR CMAKE_CROSSCOMPILING OR NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|IntelLLVM")
@@ -227,8 +236,6 @@ endif ()
 
 # Function to setup target
 function (setup_target TARGET_NAME)
-    # Compiler-specific options List of all possible compiler IDs:
-    # https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER_ID.html
     if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         target_compile_options(
             ${TARGET_NAME}
@@ -299,11 +306,8 @@ function (setup_target TARGET_NAME)
             -fPIC
         )
 
-        # Check if the compiler is AppleClang, and if not, add the leak sanitizer
         if (CMAKE_HOST_SYSTEM_NAME MATCHES "Darwin")
-            # It's likely AppleClang Adjust options as needed for AppleClang
         else ()
-            # It's likely LLVM Clang
             target_compile_options(${TARGET_NAME} PRIVATE $<$<CONFIG:DEBUG>:-fsanitize=leak>)
             target_link_options(${TARGET_NAME} PRIVATE $<$<CONFIG:DEBUG>:-fsanitize=leak>)
         endif ()
@@ -331,7 +335,6 @@ function (setup_target TARGET_NAME)
         target_compile_options(${TARGET_NAME} PRIVATE -w -ferror-limit=1)
 
     elseif (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
-        # MSVC has no O3 optimization level
         target_compile_options(${TARGET_NAME} PRIVATE /wd4068 /wd4996)
         target_compile_options(
             ${TARGET_NAME} PRIVATE $<$<CONFIG:DEBUG>:/DEBUG> $<$<CONFIG:RELEASE>:/O2> $<$<CONFIG:RELWITHDEBINFO>:/O2
@@ -342,9 +345,6 @@ function (setup_target TARGET_NAME)
     target_include_directories(${TARGET_NAME} PRIVATE ${USEARCH_HEADER_INCLUDES})
     set_target_properties(${TARGET_NAME} PROPERTIES CXX_STANDARD 17)
 
-    # On Windows, when using multi-configuration CMake builds, the paths will be nested, resulting in
-    # "build_debug\Debug" on Windows instead of "build_debug". That's why we override all the configs to use the same
-    # output directory.
     set_target_properties(
         ${TARGET_NAME}
         PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
@@ -370,8 +370,6 @@ function (setup_target TARGET_NAME)
                    LIBRARY_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_BINARY_DIR}"
     )
 
-    # On Linux and MacOS our primary shared libraries for C are called `libusearch_c.so` and `libusearch_c.dylib`, while
-    # on Windows the "lib" prefix might be missing by default, so let's ensure it's always there
     get_target_property(TARGET_TYPE ${TARGET_NAME} TYPE)
 
     if (TARGET_TYPE STREQUAL "SHARED_LIBRARY" OR TARGET_TYPE STREQUAL "STATIC_LIBRARY")
@@ -387,14 +385,10 @@ function (setup_target TARGET_NAME)
     # Supplementary compilation settings affecting "index_plugins.hpp"
     target_compile_definitions(${TARGET_NAME} PRIVATE "USEARCH_USE_NUMKONG=$<BOOL:${USEARCH_USE_NUMKONG}>")
 
-    # Link NumKong: the `nk_shared` target from `add_subdirectory(numkong)` carries its own include paths, compile
-    # definitions (NK_DYNAMIC_DISPATCH, NK_TARGET_*), and ISA probes.
     if (USEARCH_USE_NUMKONG AND TARGET nk_shared)
         target_compile_definitions(${TARGET_NAME} PRIVATE "NK_DYNAMIC_DISPATCH=1")
         target_link_libraries(${TARGET_NAME} PRIVATE nk_shared)
 
-        # Keep NumKong discoverable both in the build tree (`build/numkong`) and
-        # after packaging it next to `libusearch_c` in language bindings.
         if (APPLE)
             set(_USEARCH_NUMKONG_RPATH "@loader_path;@loader_path/numkong")
         elseif (UNIX AND NOT CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
@@ -411,8 +405,6 @@ function (setup_target TARGET_NAME)
 
 endfunction ()
 
-# Delegate NumKong compilation to its own CMakeLists.txt — it handles ISA detection, NK_TARGET_* flags, and SIMD
-# dispatch backends internally.
 if (USEARCH_USE_NUMKONG)
     set(NK_BUILD_SHARED
         ON
@@ -423,8 +415,6 @@ if (USEARCH_USE_NUMKONG)
     if (TARGET nk_shared)
         set_target_properties(nk_shared PROPERTIES ENABLE_EXPORTS ON)
 
-        # Windows has no RPATH equivalent, so the dynamic loader only finds
-        # NumKong reliably when it sits next to the binaries that link it.
         if (WIN32)
             set_target_properties(
                 nk_shared
@@ -438,8 +428,33 @@ if (USEARCH_USE_NUMKONG)
     endif ()
 endif ()
 
-# Must be called before "add_subdirectory()". See
-# https://stackoverflow.com/questions/30250494/ctest-not-detecting-tests.
+# Ejecutable principal del proyecto EDA (IVF sobre USearch + HDF5)
+if (EDA_BUILD_IVF_APP)
+    set(EDA_HDF5_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/HDF5" CACHE PATH "Ruta a la carpeta HDF5")
+    set(EDA_MAIN_CPP "${CMAKE_CURRENT_SOURCE_DIR}/IVF/IVF/IVF/main.cpp" CACHE FILEPATH "Ruta a main.cpp")
+
+    add_executable(eda_ivf "${EDA_MAIN_CPP}")
+    setup_target(eda_ivf)
+    target_link_libraries(eda_ivf PRIVATE ${USEARCH_TARGET_NAME})
+
+    target_include_directories(eda_ivf PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/IVF"
+        "${EDA_HDF5_ROOT}/include"
+    )
+    target_compile_definitions(eda_ivf PRIVATE H5_BUILT_AS_DYNAMIC_LIB)
+    target_link_libraries(eda_ivf PRIVATE
+        ${USEARCH_TARGET_NAME}
+        hdf5_cpp
+        hdf5
+    )
+    if (EXISTS "${EDA_HDF5_ROOT}/lib")
+        target_link_directories(eda_ivf PRIVATE "${EDA_HDF5_ROOT}/lib")
+    endif ()
+
+    target_link_libraries(eda_ivf PRIVATE hdf5_cpp hdf5)
+endif ()
+
 enable_testing()
 
 if (${USEARCH_BUILD_TEST_CPP} OR ${USEARCH_BUILD_BENCH_CPP})
