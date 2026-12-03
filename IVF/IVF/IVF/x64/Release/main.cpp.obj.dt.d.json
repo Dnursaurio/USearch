@@ -375,7 +375,8 @@
             "c:\\repositorios_ucsp\\usearch\\hdfs\\include\\h5commonfg.h",
             "c:\\repositorios_ucsp\\usearch\\hdfs\\include\\h5group.h",
             "c:\\repositorios_ucsp\\usearch\\hdfs\\include\\h5file.h",
-            "c:\\repositorios_ucsp\\usearch\\hdfs\\include\\h5library.h"
+            "c:\\repositorios_ucsp\\usearch\\hdfs\\include\\h5library.h",
+            "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.51.36231\\include\\fstream"
         ],
         "ImportedModules": [],
         "ImportedHeaderUnits": []
